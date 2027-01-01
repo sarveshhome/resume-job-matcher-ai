@@ -8,6 +8,24 @@ A runnable full-stack starter for matching a resume against a job description.
 
 See `architecture.md` for the component diagram, request flow, and logging flow.
 
+```mermaid
+flowchart TD
+    U[User] -->|paste text or upload .txt/.md/.rtf/.pdf| F[React + Vite UI<br/>:5173]
+    F -->|PDF extracted in browser| T[Resume text + job description]
+    T -->|POST /api/match JSON| A[.NET API :8080]
+    A -->|validates 20+ chars per field| V{Valid?}
+    V -->|no| E[400 Bad Request]
+    V -->|yes| M[Forward to AI service]
+    M -->|POST /match JSON| P[Python FastAPI AI service :8000]
+    P --> X[Extract skills with fixed taxonomy]
+    X --> S[Compute matched / missing / score]
+    S -->|JSON result| M
+    M -->|JSON result| F
+    F -->|render score, skills, recommendations| U
+    MS[MCP server<br/>FastMCP stdio] -->|match_resume tool| P
+    MC[MCP client<br/>TypeScript] -->|spawn + listTools + callTool| MS
+```
+
 ## Stack
 - React + Vite + TypeScript
 - .NET 10 ASP.NET Core Web API
