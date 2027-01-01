@@ -1,0 +1,94 @@
+# Resume & Job Description Matcher (Starter Project)
+
+A runnable full-stack starter for matching a resume against a job description.
+
+## Stack
+- React + Vite + TypeScript
+- .NET 10 ASP.NET Core Web API
+- Python FastAPI AI service
+- Docker Compose for local orchestration
+
+## What works in this starter
+1. Paste or upload resume text and a job description in the React UI.
+2. React sends the request to the .NET API.
+3. .NET calls the Python AI service.
+4. Python extracts simple skill keywords, compares them, and returns structured JSON with a transparent baseline score.
+5. An MCP server exposes `match_resume` as a tool, and an MCP client calls it over stdio.
+
+MCP is wired up as a local stdio integration: `services/mcp-server` (Python FastMCP) calls the
+AI service, and `mcp-client` (TypeScript) spawns the server and invokes the tool. It is not
+exposed as a remote HTTP MCP endpoint yet.
+
+This is an MVP foundation. Azure OpenAI, MCP, Azure AI Search/RAG, Redis memory, document OCR, authentication, and production guardrails are represented as extension points—not falsely presented as already configured. The baseline matcher is deterministic and does not call an LLM.
+
+## Prerequisites
+- Docker Desktop (recommended), or:
+  - Node.js 20+
+  - .NET 10 SDK
+  - Python 3.11+
+
+## Run with Docker
+From this directory:
+
+```bash
+docker compose up --build
+```
+
+Open:
+- React UI: http://localhost:5173
+- .NET API Swagger: http://localhost:8080/swagger
+- Python AI service docs: http://localhost:8000/docs
+- Python health: http://localhost:8000/health
+
+## Run without Docker
+
+### 1. Python AI service
+```bash
+cd services/ai-service
+python -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+### 2. .NET API
+In another terminal:
+```bash
+cd services/api
+dotnet restore
+dotnet run --urls http://localhost:8080
+```
+
+### 3. React UI
+In another terminal:
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+## API
+`POST /api/match`
+
+Example:
+```json
+{
+  "resumeText": "Senior .NET developer with C#, ASP.NET Core, React, Azure, SQL Server and Kafka.",
+  "jobDescription": "Looking for a .NET engineer with C#, ASP.NET Core, React, Azure, Docker and Kubernetes."
+}
+```
+
+The response includes `matchScore`, `matchedSkills`, `missingSkills`, `resumeSkills`, `jobSkills`, and recommendations.
+
+## Next implementation milestones
+1. Add PDF/DOCX parsing and secure file upload.
+2. Replace the starter keyword extractor with a maintained skills taxonomy + NLP.
+3. Add Azure OpenAI with JSON-schema output and evidence-grounded prompts.
+4. Done: MCP server (`match_resume` tool) and TypeScript MCP client over stdio.
+5. Add Azure AI Search for retrieval-augmented explanations.
+6. Add Redis short-term conversation/session memory.
+7. Add guardrails: prompt-injection screening, PII handling, schema validation, evidence checks, upload limits, and bias checks.
+8. Add persistence (Azure SQL + Blob Storage), authentication, tests, telemetry, and CI/CD.
+
+## Important
+The score is an illustrative baseline based on keyword overlap. It is not a hiring decision and should not be used to automatically reject candidates.

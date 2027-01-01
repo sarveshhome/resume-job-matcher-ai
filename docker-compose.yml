@@ -1,0 +1,25 @@
+services:
+  ai-service:
+    build:
+      context: ./services/ai-service
+    ports:
+      - "8000:8000"
+  api:
+    build:
+      context: ./services/api
+    environment:
+      - AiService__BaseUrl=http://ai-service:8000/
+      - ASPNETCORE_URLS=http://+:8080
+    depends_on:
+      - ai-service
+    ports:
+      - "8080:8080"
+  frontend:
+    build:
+      context: ./frontend
+    environment:
+      - VITE_API_BASE_URL=http://localhost:8080
+    depends_on:
+      - api
+    ports:
+      - "5173:5173"
